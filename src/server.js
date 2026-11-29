@@ -1,16 +1,15 @@
-// =====================================================================
-// server.js — punto de entrada: arranca el servidor
-// =====================================================================
-//
-// Es lo que ejecuta "npm start" (ver package.json). Solo hace una cosa:
-// coger la aplicación de app.js y ponerla a escuchar en un puerto.
+// server.js — punto de entrada: arranca el servidor (lo que ejecuta "npm start").
 require("dotenv").config();
 const app = require("./app");
 
-// Usa el puerto de la variable de entorno PORT si existe (útil para probar
-// en otro puerto: PORT=4000 npm start); si no, el 3000.
+// Sin JWT_SECRET los tokens no se pueden firmar: mejor parar al arrancar que fallar luego.
+if (!process.env.JWT_SECRET) {
+  console.error("Falta JWT_SECRET en el archivo .env");
+  process.exit(1);
+}
+
 const PORT = Number(process.env.PORT) || 3000;
 
 app.listen(PORT, () => {
-  console.log(`Tasks API listening on http://localhost:${PORT}`);
+  console.log(`API de asignaturas escuchando en http://localhost:${PORT}`);
 });
