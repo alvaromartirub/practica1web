@@ -4,7 +4,6 @@ La interfaz HTML de la práctica 1 se sustituye en la práctica 2 por una aplica
 
 Requisitos: Node 22 o superior y la API de `api/` configurada y arrancada en `http://localhost:3000` (con `npm run db:seed` aplicado).
 
-Para preparar todo desde el principio y resolver los errores habituales, seguir [Entorno y configuración](docs/02-ENTORNO.md).
 
 ## Arranque
 
@@ -33,8 +32,6 @@ Usuarios ficticios del seed, por ejemplo `usuario@asignaturas.test` / `Usuario12
 
 ## Recorrido
 
-1. [Recorrido por el código](docs/01-RECORRIDO.md).
-2. [Entorno y configuración](docs/02-ENTORNO.md).
 
 Pasos para ver la aplicación funcionar:
 1. Abrir la lista sin sesión: se ven las asignaturas, filtros, orden y paginación (`pages/AsignaturasPage.jsx`).
