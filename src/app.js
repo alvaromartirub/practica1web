@@ -42,7 +42,7 @@ app.use((err, req, res, next) => {
     return res.status(400).json({ errors: [{ field: "body", message: "El JSON del cuerpo no es válido" }] });
   }
   if (err.type === "entity.too.large") {
-    return res.status(413).json({ error: "El cuerpo de la petición es demasiado grande" });
+    return res.status(413).json({ error: "Payload too large" });
   }
   console.error(err);
   res.status(500).json({ error: "Internal server error" });

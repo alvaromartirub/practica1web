@@ -1,20 +1,21 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
+const { api } = require("./helpers");
 
-const baseUrl = process.env.BASE_URL || "http://localhost:3000";
+test("GET /health devuelve status ok", async () => {
+  const r = await api("GET", "/health");
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, { status: "ok" });
+});
 
-test("GET /health devuelve 200 y status ok", async () => {
-  const response = await fetch(`${baseUrl}/health`);
-  const body = await response.json();
-
-  assert.equal(response.status, 200);
-  assert.deepEqual(body, { status: "ok" });
+test("GET /echo/:message devuelve el mensaje", async () => {
+  const r = await api("GET", "/echo/hola");
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, { echo: "hola" });
 });
 
 test("GET /ruta-inexistente devuelve 404 Route not found", async () => {
-  const response = await fetch(`${baseUrl}/ruta-que-no-existe-xyz`);
-  const body = await response.json();
-
-  assert.equal(response.status, 404);
-  assert.deepEqual(body, { error: "Route not found" });
+  const r = await api("GET", "/ruta-que-no-existe");
+  assert.equal(r.status, 404);
+  assert.deepEqual(r.body, { error: "Route not found" });
 });
