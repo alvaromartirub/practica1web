@@ -83,6 +83,11 @@ app.use((err, req, res, next) => {
       errors: [{ field: 'body', message: 'El cuerpo de la petición no es JSON válido' }],
     });
   }
+  // Cuerpo más grande que el límite de express.json() (100 KB por defecto) ->
+  // también es culpa del cliente: 413 Payload Too Large, no un 500.
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'Payload too large' });
+  }
   // Cualquier otro fallo es nuestro: se apunta en la terminal y se responde 500.
   console.error(err);
   res.status(500).json({ error: 'Internal server error' });

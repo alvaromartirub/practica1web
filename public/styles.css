@@ -658,12 +658,27 @@ button.peligro:hover {
   background-color: #fff3e0;
 }
 
+/* Ancho reservado para la columna de acciones: «Editar/Eliminar» y «Confirmar
+   borrado/Cancelar» ocupan lo mismo y la tabla no cambia de tamaño al confirmar. */
 #tabla td.acciones {
   white-space: nowrap;
+  width: 20rem;
+  min-width: 20rem;
 }
 
 #tabla td.acciones button {
   margin-right: 0.25rem;
+  min-width: 5.5rem;
+}
+
+#tabla td.acciones button.peligro {
+  min-width: 9.5rem;
+}
+
+/* Mientras se recarga el listado la tabla se queda visible, atenuada. */
+.tabla-contenedor.recargando {
+  opacity: 0.55;
+  transition: opacity 0.15s;
 }
 
 /* Paginación (anula el estilo general de nav) */

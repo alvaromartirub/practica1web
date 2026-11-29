@@ -66,6 +66,7 @@ Estas rutas no forman parte del recurso `asignatura` y solo admiten GET: con otr
 - Ruta inexistente: 404 `{"error":"Route not found"}`.
 - Asignatura inexistente: 404 `{"error":"Subject not found"}`.
 - JSON mal formado: 400 `{"errors":[{"field":"body","message":"..."}]}`.
+- Cuerpo JSON de más de 100 KB: 413 `{"error":"Payload too large"}`.
 - Fallo inesperado: 500 `{"error":"Internal server error"}`, sin enseñar la traza.
 - Los errores 400 de validación tienen siempre la forma `{"errors":[{"field":"...","message":"..."}]}`.
 
@@ -223,10 +224,19 @@ La carpeta `AI/` documenta el trabajo con agentes:
 
 `AI/agents.md` recoge la configuración, el contrato y las comprobaciones, y `AI/review-log.md` recoge lo que se aceptó, corrigió o rechazó, y por qué.
 
+## Correcciones tras la revisión
+
+Cambios hechos después de la corrección de la práctica (detalle y comprobaciones en `AI/review-log.md`):
+
+- **Cuerpo demasiado grande:** `src/app.js` devuelve 413 en lugar de 500. Lo cubren las pruebas de `tests/errores-parser.test.js` (cuerpo de 200 KB en `POST` y `PUT`, JSON mal formado y un cuerpo por debajo del límite). Con el 413 desactivado a propósito, esas pruebas fallan.
+- **Parpadeo del buscador:** el texto espera 300 ms a que se deje de escribir, la tabla permanece visible (atenuada) mientras carga, y solo se aplica la última respuesta (`AbortController`).
+- **Consulta segura:** los filtros se construyen con `URLSearchParams`, que codifica `&`, `+`, `#` y `%`.
+- **Saltos de la tabla:** confirmar o cancelar un borrado solo repinta la celda de acciones de esa fila, la columna de acciones tiene ancho reservado y el foco pasa al botón equivalente (Confirmar, Eliminar de la misma fila o de la fila vecina tras borrar). Al editar, el foco se coloca sin salto brusco.
+
 ## Limitaciones conocidas
 
-Detectadas en la revisión y no corregidas en esta entrega (detalle en `AI/review-log.md`): la ordenación por texto no trata bien las tildes, el buscador no codifica caracteres como `&` o `#`, y un cuerpo JSON de más de 100 KB devuelve 500 en lugar de 413. Decidimos no corregirlas para mantener el código sencillo y explicable por los dos, ya que no afectan al uso normal de la aplicación.
+Quedan abiertas (detalle en `AI/review-log.md`): la ordenación por texto no trata bien las tildes.
 
 Además de lo que pide la práctica, añadimos dos ideas pensadas para usuarios reales de la web: un asistente tipo chatbot para las personas interesadas en el grado (responde preguntas frecuentes sobre el plan de estudios) y una calculadora de notas para los alumnos. Nos costó encontrar casos prácticos que encajaran con la página del grado, y estos dos fueron los que mejor aprovechaban los datos de la API.
 
-La revisión con agentes de IA fue útil: nos señaló un error grave (el asistente mostraba la pregunta en lugar de la respuesta), que corregimos gracias a la herramienta. Otros avisos de menor importancia los dejamos sin cambiar de forma deliberada, y los motivos están razonados en `AI/review-log.md`.
+La revisión con agentes de IA fue útil: nos señaló un error grave (el asistente mostraba la pregunta en lugar de la respuesta), que corregimos gracias a la herramienta. Los avisos de menor importancia los dejamos al principio sin cambiar; después de la corrección del profesor aplicamos los que afectaban al funcionamiento, y los motivos y las comprobaciones están en `AI/review-log.md`.
