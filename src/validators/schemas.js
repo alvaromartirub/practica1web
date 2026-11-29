@@ -1,3 +1,5 @@
+// src/validators/schemas.js — schemas de Zod (como el del L7). Los controladores llaman a
+// schema.safeParse(...) y, si falla, responden 400 con formatErrors().
 const { z } = require("zod");
 
 const AREAS = ["programacion", "matematicas", "datos-ia", "sistemas", "etica"];
@@ -6,7 +8,7 @@ const AREAS = ["programacion", "matematicas", "datos-ia", "sistemas", "etica"];
 const falta = (tipo) => (iss) => (iss.input === undefined ? "Campo obligatorio" : `Debe ser ${tipo}`);
 
 // Cuerpo completo (POST y PUT). Los campos desconocidos se descartan (z.object los quita).
-const asignaturaCompleta = z.object({
+const asignaturaSchema = z.object({
   nombre: z
     .string({ error: falta("texto") })
     .trim()
@@ -27,11 +29,11 @@ const asignaturaCompleta = z.object({
 });
 
 // Cuerpo parcial (PATCH): los mismos campos, todos opcionales, pero al menos uno.
-const asignaturaParcial = asignaturaCompleta
+const asignaturaPatchSchema = asignaturaSchema
   .partial()
   .refine((datos) => Object.keys(datos).length > 0, { error: "Envía al menos un campo para modificar" });
 
-const registro = z.object({
+const registerSchema = z.object({
   email: z.string({ error: falta("texto") }).trim().toLowerCase().email("Correo no válido"),
   password: z
     .string({ error: falta("texto") })
@@ -39,7 +41,7 @@ const registro = z.object({
     .refine((v) => Buffer.byteLength(v, "utf8") <= 72, "Debe tener como máximo 72 bytes"),
 });
 
-const login = z.object({
+const loginSchema = z.object({
   email: z.string({ error: falta("texto") }).trim().toLowerCase().email("Correo no válido"),
   password: z.string({ error: falta("texto") }).min(1, "Campo obligatorio"),
 });
@@ -48,7 +50,7 @@ const login = z.object({
 const numero = (min, max) =>
   z.coerce.number({ error: "Debe ser un número" }).int("Debe ser un número entero").min(min, `Mínimo ${min}`).max(max, `Máximo ${max}`);
 
-const listaQuery = z.strictObject({
+const listQuerySchema = z.strictObject({
   search: z.string().trim().min(1).optional(),
   area: z.enum(AREAS, { error: `Debe ser uno de: ${AREAS.join(", ")}` }).optional(),
   obligatoria: z.enum(["true", "false"], { error: "Debe ser true o false" }).transform((v) => v === "true").optional(),
@@ -60,8 +62,8 @@ const listaQuery = z.strictObject({
   limit: numero(1, 100).default(10),
 });
 
-const statsQuery = z.strictObject({
+const statsQuerySchema = z.strictObject({
   mine: z.literal("true", { error: "Solo se admite true" }).transform(() => true).optional(),
 });
 
-module.exports = { AREAS, asignaturaCompleta, asignaturaParcial, registro, login, listaQuery, statsQuery };
+module.exports = { AREAS, asignaturaSchema, asignaturaPatchSchema, registerSchema, loginSchema, listQuerySchema, statsQuerySchema };

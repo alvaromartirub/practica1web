@@ -1,45 +1,23 @@
-// Lógica de /asignaturas (semanas 7 y 8 de clase).
-// Autenticación (quién eres) -> middleware auth. Autorización (qué puedes hacer) -> aquí,
-// con ownsOrAdmin, igual que ticketsController del L7.
+// src/controllers/asignaturasController.js — como ticketsController del L7.
+// Aquí se juntan el ROL y la PROPIEDAD:
+//   list/get/stats: públicos. Con ?mine=true (necesita token) solo las del usuario.
+//   create:         el dueño sale del TOKEN, nunca del body.
+//   put/patch/delete: solo el dueño o un admin (si no, 403).
+// La validación del body/query la hace el middleware validate (en la ruta) y llega en req.valid.
 const { asignaturas } = require("../models");
+const { toApi, fromApi } = require("../mappers/asignaturaMapper");
 
-// ---- Traducción base de datos <-> API ---------------------------------------
-// La tabla usa snake_case (owner_id, created_at); la API usa camelCase (ownerId, createdAt).
-function toApi(fila) {
-  return {
-    id: fila.id,
-    nombre: fila.nombre,
-    creditos: fila.creditos,
-    curso: fila.curso,
-    obligatoria: fila.obligatoria,
-    area: fila.area,
-    ownerId: fila.owner_id,
-    createdAt: fila.created_at,
-  };
-}
-
-// Del body validado solo pasan los 5 campos del recurso: owner_id NUNCA viene del cliente.
-function fromApi(cuerpo) {
-  const datos = {};
-  for (const campo of ["nombre", "creditos", "curso", "obligatoria", "area"]) {
-    if (cuerpo[campo] !== undefined) datos[campo] = cuerpo[campo];
-  }
-  return datos;
-}
-
-// Un id válido es un entero positivo. "abc" o "1.5" -> null (se responderá 404).
+// Un id válido es un entero positivo: "abc" o "1.5" no existen (404).
 function leerId(texto) {
   return /^[1-9]\d*$/.test(texto) && Number.isSafeInteger(Number(texto)) ? Number(texto) : null;
 }
 
-// ---- Permisos ----------------------------------------------------------------
-// ¿Puede esta persona modificar esta asignatura? Admin: todas. Member: solo las suyas.
 function ownsOrAdmin(req, asignatura) {
   return req.user.role === "admin" || asignatura.owner_id === req.user.sub;
 }
 
-// Va en la ruta DESPUÉS de auth y ANTES de validate, para que el orden sea 401 -> 404 -> 403 -> 400.
-// Busca la asignatura, comprueba permisos y la deja en req.asignatura.
+// Va en la ruta DESPUÉS de auth y ANTES de validate: así el orden de errores es
+// 401 (auth) -> 404 -> 403 -> 400 (validate). Deja la asignatura en req.asignatura.
 async function cargarPropia(req, res, next) {
   const id = leerId(req.params.id);
   const asignatura = id === null ? null : await asignaturas.findById(id);
@@ -49,8 +27,7 @@ async function cargarPropia(req, res, next) {
   next();
 }
 
-// ---- Lecturas (públicas) -----------------------------------------------------
-// ?mine=true pide sesión y restringe lista, total y estadísticas a las del usuario.
+// ?mine=true pide sesión. Lista, total y estadísticas usan siempre el mismo alcance.
 function alcance(req, res) {
   const { mine } = req.valid.query;
   if (mine && !req.user) {
@@ -61,11 +38,11 @@ function alcance(req, res) {
 }
 
 async function listAsignaturas(req, res) {
-  const filtroDueno = alcance(req, res);
-  if (!filtroDueno) return;
+  const dueno = alcance(req, res);
+  if (!dueno) return;
   const { search, area, obligatoria, curso, sort, order, page, limit } = req.valid.query;
   const { items, total } = await asignaturas.list({
-    filtros: { search, area, obligatoria, curso, ...filtroDueno },
+    filtros: { search, area, obligatoria, curso, ...dueno },
     sort,
     order,
     page,
@@ -75,9 +52,9 @@ async function listAsignaturas(req, res) {
 }
 
 async function getStats(req, res) {
-  const filtroDueno = alcance(req, res);
-  if (!filtroDueno) return;
-  res.json(await asignaturas.stats(filtroDueno));
+  const dueno = alcance(req, res);
+  if (!dueno) return;
+  res.json(await asignaturas.stats(dueno));
 }
 
 async function getAsignatura(req, res) {
@@ -87,10 +64,8 @@ async function getAsignatura(req, res) {
   res.json(toApi(asignatura));
 }
 
-// ---- Escrituras (requieren token) --------------------------------------------
 async function createAsignatura(req, res) {
-  // El dueño es quien hace la petición (token), no algo que envíe el cliente.
-  const creada = await asignaturas.create(req.user.sub, fromApi(req.valid.body));
+  const creada = await asignaturas.create(req.user.sub, fromApi(req.valid.body)); // dueño = quien tiene el token
   res.status(201).location(`/asignaturas/${creada.id}`).json(toApi(creada));
 }
 

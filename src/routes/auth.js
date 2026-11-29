@@ -1,15 +1,15 @@
+// src/routes/auth.js — rutas públicas: no hace falta token para registrarse ni para entrar.
 const express = require("express");
 const { register, login, me } = require("../controllers/authController");
 const { auth } = require("../middleware/auth");
 const { validate } = require("../middleware/validate");
-const { registro, login: loginSchema } = require("../validators/schemas");
+const { registerSchema, loginSchema } = require("../validators/schemas");
+const { asyncHandler } = require("../lib/asyncHandler");
 
 const router = express.Router();
 
-// Públicas: no hace falta token para registrarse ni para entrar.
-router.post("/register", validate(registro, "body"), register);
-router.post("/login", validate(loginSchema, "body"), login);
-// Privada: necesita token.
-router.get("/me", auth, me);
+router.post("/register", validate(registerSchema), asyncHandler(register));
+router.post("/login", validate(loginSchema), asyncHandler(login));
+router.get("/me", auth, asyncHandler(me)); // privada: necesita token
 
 module.exports = router;
