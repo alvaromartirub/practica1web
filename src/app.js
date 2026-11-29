@@ -9,6 +9,7 @@
 const express = require("express");
 const cors = require("cors");
 const logger = require("./middleware/logger");
+const errorHandler = require("./middleware/errorHandler");
 const authRouter = require("./routes/auth");
 const asignaturasRouter = require("./routes/asignaturas");
 
@@ -35,17 +36,7 @@ app.use((req, res) => {
   res.status(404).json({ error: "Route not found" });
 });
 
-// Manejador de errores: tiene CUATRO parámetros y va el último. No envía la traza.
-// eslint-disable-next-line no-unused-vars
-app.use((err, req, res, next) => {
-  if (err.type === "entity.parse.failed") {
-    return res.status(400).json({ errors: [{ field: "body", message: "El JSON del cuerpo no es válido" }] });
-  }
-  if (err.type === "entity.too.large") {
-    return res.status(413).json({ error: "Payload too large" });
-  }
-  console.error(err);
-  res.status(500).json({ error: "Internal server error" });
-});
+// Manejador de errores: va el último y recoge lo que falle en cualquier paso anterior.
+app.use(errorHandler);
 
 module.exports = app;

@@ -2,9 +2,10 @@
 require("dotenv").config();
 const app = require("./app");
 
-// Sin JWT_SECRET los tokens no se pueden firmar: mejor parar al arrancar que fallar luego.
-if (!process.env.JWT_SECRET) {
-  console.error("Falta JWT_SECRET en el archivo .env");
+// Sin un JWT_SECRET largo los tokens serían fáciles de falsificar: mejor parar al arrancar que fallar luego.
+const secret = process.env.JWT_SECRET;
+if (!secret || Buffer.byteLength(secret, "utf8") < 32) {
+  console.error("JWT_SECRET en .env debe tener al menos 32 caracteres (usa una cadena larga y aleatoria).");
   process.exit(1);
 }
 
