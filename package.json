@@ -1,11 +1,11 @@
 {
-  "name": "practica1-asignaturas",
-  "version": "1.0.0",
+  "name": "asignaturas-fullstack",
+  "version": "2.0.0",
   "private": true,
-  "description": "Práctica 1 — Foundations API: API REST de asignaturas del Grado en Ciencia de Datos e IA (CUNEF Universidad).",
+  "description": "Práctica 2 — Full-Stack Application: API REST con PostgreSQL, JWT y Zod, y cliente React, para gestionar las asignaturas del Grado en Ciencia de Datos e IA (CUNEF Universidad).",
   "main": "src/server.js",
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "scripts": {
     "start": "node src/server.js",
