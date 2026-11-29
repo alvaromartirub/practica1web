@@ -17,7 +17,7 @@
     "db:check": "node scripts/database.js check",
     "db:reset": "node scripts/database.js reset",
     "test": "node --test tests/*.test.js",
-    "test:caja-negra": "node --test tests/caja-negra/*.test.js"
+    "test:caja-negra": "node --test --test-concurrency=1 tests/caja-negra/*.test.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
