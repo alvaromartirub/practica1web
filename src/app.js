@@ -10,6 +10,7 @@ const express = require("express");
 const cors = require("cors");
 const logger = require("./middleware/logger");
 const authRouter = require("./routes/auth");
+const asignaturasRouter = require("./routes/asignaturas");
 
 const app = express();
 
@@ -28,6 +29,7 @@ app.get("/echo/:message", (req, res) => {
 });
 
 app.use("/auth", authRouter);
+app.use("/asignaturas", asignaturasRouter);
 
 app.use((req, res) => {
   res.status(404).json({ error: "Route not found" });
