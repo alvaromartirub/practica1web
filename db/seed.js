@@ -1,4 +1,4 @@
-// Datos iniciales: 2 usuarios y 26 asignaturas repartidas entre ellos.
+// Datos iniciales: 5 usuarios y 26 asignaturas repartidas entre ellos.
 // Se puede ejecutar varias veces: borra antes los datos de estas tablas (solo en local).
 //   admin@asignaturas.test    Admin1234     (rol admin)
 //   usuario@asignaturas.test  Usuario1234   (rol member)
