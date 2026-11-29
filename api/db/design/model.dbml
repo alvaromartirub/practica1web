@@ -1,0 +1,23 @@
+// Pegar en dbdiagram.io para dibujar el modelo (migraciones 001 y 002).
+// La migración 003 solo crea la ordenación española (COLLATE "espanol"), no cambia las tablas.
+Table users {
+  id integer [pk, increment]
+  email text [not null, unique]
+  password_hash text [not null]
+  role text [not null, default: 'member', note: "CHECK: role IN ('member','admin')"]
+  created_at timestamp [not null, default: `now()`]
+}
+
+Table asignaturas {
+  id integer [pk, increment]
+  nombre varchar(80) [not null, note: 'CHECK: char_length(trim(nombre)) >= 3']
+  creditos smallint [not null, note: 'CHECK: entre 1 y 12']
+  curso smallint [not null, note: 'CHECK: entre 1 y 5']
+  obligatoria boolean [not null]
+  area text [not null, note: "CHECK: programacion, matematicas, datos-ia, sistemas, etica"]
+  owner_id integer [not null]
+  created_at timestamp [not null, default: `now()`]
+}
+
+// Un usuario tiene muchas asignaturas (1:N). Si se borra el usuario, se borran las suyas.
+Ref: asignaturas.owner_id > users.id [delete: cascade]

@@ -1,132 +1,97 @@
-# Tester agent
+# Agentes de IA · Práctica 2
 
-## Contrato recibido
+Este documento recoge los agentes de la práctica 2: cómo están configurados, qué contrato recibieron, qué prompt se usó y qué resultado dieron. Lo que se aceptó, corrigió o descartó, con las comprobaciones, está en [`review-log.md`](review-log.md).
 
-El agente recibe solo esto: la tabla de campos y la tabla de endpoints del `README.md`, más la API en ejecución en `http://localhost:3000`. No tiene acceso a `src/`.
+La documentación completa de los agentes de la práctica 1 (tester y code reviewer sobre la API en memoria y `public/`) sigue en el historial: `git show p1-entrega:AI/agents.md`.
 
-## Recurso: `asignatura`
+## Resumen
 
-Cada elemento representa una asignatura del plan de estudios (`plan-estudios.html`).
+| Agente | Qué hace | Herramientas | Configuración | Estado en P2 |
+|---|---|---|---|---|
+| `ux-ui` | Propone (sin aplicar) una versión mejorada de una vista de `client/src/` | Read, Glob, Write | `.claude/agents/ux-ui.md` | **Ejecutado** sobre la lista de asignaturas |
+| `code-reviewer` | Agente de la P1: revisa el código (caja blanca, solo lectura) | Read, Glob, Grep | `.claude/agents/code-reviewer.md` + skill `code-quality` | **Ejecutado** sobre `api/` y `client/src/` |
+| `api-tester` | Prueba la API en caja negra a partir del README, con roles (agente de la P1, adaptado a la P2) | Read, Glob, Write, Edit, Bash | `.claude/agents/api-tester.md` + skill `api-test-conventions` | **Ejecutado** sobre la API completa |
 
-| Campo | Tipo | Reglas |
-|---|---|---|
-| `id` | número entero | Lo genera el servidor. Si el cliente lo envía, se ignora. |
-| `nombre` | texto | Obligatorio. De 3 a 80 caracteres. |
-| `creditos` | número entero | Obligatorio. De 1 a 12 ECTS. |
-| `curso` | número entero | Obligatorio. De 1 a 5. |
-| `obligatoria` | booleano | Obligatorio. `true` = obligatoria, `false` = optativa. |
-| `area` | texto, valores cerrados | Obligatorio. Uno de: `programacion`, `matematicas`, `datos-ia`, `sistemas`, `etica`. |
+**Cómo se ejecutaron.** Los agentes se lanzaron durante una sesión de trabajo con el asistente de IA (Claude) como subagentes que siguen las instrucciones y las reglas de su archivo de `.claude/agents/`. Cada uno recibió solo lo que indica su contrato. La revisión y la integración de lo que devolvieron las hizo el equipo con ayuda del asistente; los detalles están en el registro.
 
-Los campos que no estén en la tabla no se guardan.
+## Agente UX/UI (el que exige la práctica 2)
 
-## Endpoints
+**Función.** Propone el JSX y el CSS de una vista mejorada, sin tocar `client/src/`. Una persona revisa la propuesta antes de integrarla.
 
-| Método | Ruta | Éxito | Errores |
-|---|---|---|---|
-| GET | `/asignaturas` | 200 con un array de asignaturas | 400 si un parámetro es desconocido o inválido |
-| GET | `/asignaturas/stats` | 200 con `total`, `obligatorias`, `optativas`, `creditosTotales`, `porArea`, `porCurso` | |
-| GET | `/asignaturas/:id` | 200 con la asignatura | 404 si no existe o el id no es numérico |
-| POST | `/asignaturas` | 201, cabecera `Location` y la asignatura creada | 400 `{ errors: [{ field, message }] }` (todos los fallos a la vez) |
-| PUT | `/asignaturas/:id` | 200 con la asignatura reemplazada | 400 si falta o falla algún campo; 404 |
-| PATCH | `/asignaturas/:id` | 200 con la asignatura modificada | 400 si un campo enviado es inválido o no se envía ninguno; 404 |
-| DELETE | `/asignaturas/:id` | 204 sin cuerpo | 404 |
+### Contrato recibido
 
-Cualquier ruta inexistente responde 404 `{ "error": "Route not found" }`; un JSON mal formado, 400; un fallo inesperado, 500 `{ "error": ... }`.
+- La web de la práctica 1 como única fuente de diseño: `public/styles.css`, las páginas `public/*.html` y las imágenes que ya estaban en `public/` (`logo_cunef.png`, `ia_ciencia_de_datos.jpg`, `noticia_promocion.webp`).
+- La vista que debía mejorar y los componentes que usa (`client/src/pages/AsignaturasPage.jsx` y sus componentes) y el `client/src/index.css` actual.
+- Reglas: no modificar nada de `client/src/` ni de `api/` (solo puede crear ficheros en `AI/propuestas/`); un único enfoque de estilos (CSS normal, sin Tailwind, CSS-in-JS ni estilos en línea); HTML semántico, foco visible y al menos un punto de corte responsive; `key` estable en las listas; mantener los hooks, las llamadas a la API, las rutas y los estados de carga, error y vacío.
 
-### Parámetros de `GET /asignaturas`
-
-| Parámetro | Valores | Por defecto |
-|---|---|---|
-| `search` | texto contenido en el nombre (sin distinguir mayúsculas) | |
-| `area` | `programacion`, `matematicas`, `datos-ia`, `sistemas`, `etica` | |
-| `obligatoria` | `true` / `false` | |
-| `curso` | 1–5 | |
-| `sort` | `nombre`, `creditos`, `curso`, `area` | `nombre` |
-| `order` | `asc` / `desc` | `asc` |
-| `limit` | entero ≥ 1 | sin límite (se devuelve todo) |
-| `offset` | entero ≥ 0 | 0 |
-
-**Parámetros desconocidos:** se rechazan con 400 y un mensaje que lista los admitidos (también un valor inválido o un parámetro repetido). Así un error tipográfico (`?aera=etica`) no devuelve en silencio la lista sin filtrar.
-
-### PUT frente a PATCH
-
-PUT sustituye la asignatura entera, por eso exige los cinco campos. PATCH cambia solo los campos enviados, y cada uno se valida con las mismas reglas. **El cliente usa POST para crear y PUT para editar**, porque su formulario siempre envía todos los campos.
-
-### Por qué el filtrado se hace en el servidor
-
-El cliente solo recibe las asignaturas que cumplen la búsqueda y los filtros. Así no se descarga todo el catálogo para filtrarlo en el navegador, y cualquier otro cliente de la API obtiene el mismo comportamiento sin reimplementarlo.
-
-Los datos se guardan solo en memoria (`src/data/store.js`) y arrancan con las asignaturas del plan de estudios. Al reiniciar el servidor se pierden los cambios.
-
-## Prompt o configuración
-
-Configuración del agente: `.claude/agents/api-tester.md`. Convenciones de los tests: `.claude/skills/api-test-conventions/SKILL.md`.
-
-Prompt usado en Claude Code (con la API arrancada con `npm start`):
+### Prompt usado
 
 ```text
-Use the api-tester agent to test the API running at http://localhost:3000.
-Use only the contract in README.md. Do not read src/ or public/.
-Write black-box checks in tests/ and report the result.
+Actúa como el agente definido en .claude/agents/ux-ui.md y sigue sus instrucciones y reglas.
+Propón una versión mejorada de la vista de la LISTA de asignaturas:
+client/src/pages/AsignaturasPage.jsx (lee también los componentes que usa y client/src/index.css).
+Escribe la propuesta en AI/propuestas/ux-ui-asignaturas.jsx (el JSX completo de la vista y,
+como comentario al final, los cambios de CSS). Mantén los hooks, llamadas a la API, rutas y
+estados de carga/error/vacío. Termina con el informe corto que pide el agente.
 ```
 
-## Comprobaciones generadas
+### Resultado del agente
 
-Resultado global (informe del agente, 16:20 del 2026-11-02): escribió 67 pruebas con `node:test` y `fetch`, repartidas en `tests/health.test.js` y `tests/asignaturas.test.js`, sin dependencias nuevas. No leyó `src/` ni `public/`. Las 67 pasan (`node --test tests/*.test.js`). Cada prueba borra lo que crea: después `/asignaturas/stats` seguía mostrando las mismas 19 asignaturas.
+Propuesta en [`propuestas/ux-ui-asignaturas.jsx`](propuestas/ux-ui-asignaturas.jsx) (se conserva tal como la devolvió el agente). El agente tardó unos 52 segundos. Según su informe, cambia:
 
-| Identificador | Petición | Resultado esperado (README) | Resultado observado | Decisión |
-|---|---|---|---|---|
-| T-01 | `GET /health` y `GET /ruta-inexistente` | 200 `status ok` y 404 `Route not found` | Coincide | Aceptada |
-| T-02 | `GET /asignaturas` con `search`, `area`, `obligatoria`, `curso` | Solo las asignaturas que cumplen cada filtro | Coincide | Aceptada |
-| T-03 | `GET /asignaturas` con `sort`/`order` y `limit`/`offset`, y el ejemplo combinado del README | Orden y paginación correctos | Coincide | Aceptada |
-| T-04 | `GET /asignaturas` con parámetros desconocidos, inválidos o repetidos (`color=rojo`, `curso=0`, `limit=1.5`, `area=etica&area=sistemas`…) | 400 con errores | Coincide (13 casos) | Aceptada |
-| T-05 | `GET /asignaturas/stats` | 200 con todos los campos, coherente con el listado | Coincide | Aceptada |
-| T-06 | `GET /asignaturas/:id` existente, inexistente y no numérico | 200 / 404 `Subject not found` / 404 | Coincide | Aceptada |
-| T-07 | `POST /asignaturas` válido | 201, `Location` y la asignatura creada; el `id` del cliente y los campos desconocidos se ignoran | Coincide | Aceptada |
-| T-08 | `POST` con datos inválidos (cuerpo vacío, nombre corto o largo, créditos 0/13/4.5, curso 0/6/2.5, área mal escrita, JSON mal formado) | 400 con todos los errores a la vez | Coincide | Aceptada |
-| T-09 | `PUT` completo, con campo ausente o inválido, e inexistente | 200 / 400 / 404; el `id` del cuerpo se ignora | Coincide | Aceptada |
-| T-10 | `PATCH` con un campo, con campo inválido, sin campos, solo campos desconocidos e inexistente | 200 / 400 / 400 / 400 / 404 | Coincide | Aceptada |
-| T-11 | `DELETE` existente, luego `GET`, e inexistente | 204 sin cuerpo, luego 404, y 404 | Coincide | Aceptada |
-| T-12 | `npm test` (script original `node --test tests/`) | Ejecutar las pruebas | Falla en Node 24 con «Cannot find module» antes de ejecutar ninguna prueba. El agente no tocó el script | Aceptada: se cambió el script a `node --test tests/*.test.js` |
-| T-13 | Ordenar por `nombre` con tildes | El README no dice cómo se ordenan | Orden por caracteres: «Cálculo» queda después de «Computación». El agente indicó que no incumple el README, pero que un usuario esperaría orden alfabético español | Anotada como limitación; coincide con el hallazgo R-02 del reviewer |
-| T-14 | Tipos estrictos: `creditos: "6"` y `obligatoria: "true"` | El README no lo detalla | La API los rechaza con 400; el agente lo interpretó como lo que quiere decir el README | Aceptada: es lo que queremos |
-| T-15 | 500 por fallo inesperado | 500 `{ error }` | No se puede provocar desde fuera, así que no se prueba | Sin prueba (no es comprobable en caja negra) |
-| T-16 | Comprobar que las pruebas detectan fallos: se cambió a propósito el código del `POST` para devolver 200 en vez de 201 | Deben fallar | Fallaron 3 de 67: «devuelve 201, Location…», «ignora el id enviado…» y «acepta nombre de 3 y de 80 caracteres» (`200 !== 201`). Al revertir, volvieron las 67 | Aceptada: las pruebas detectan errores reales |
+- La página se divide en secciones con `h2` y `aria-labelledby` (resumen y listado), como `public/asignaturas.html`.
+- La portada pasa de `div` a `header`, con borde inferior naranja.
+- Los mensajes de borrado suben bajo la portada.
+- Contador con el total junto al título del listado.
+- Un botón «Nueva asignatura» para quien tiene sesión.
+- Aviso «Actualizando resultados…» solo para lectores de pantalla.
+- CSS: resumen en 4 columnas, cabecera de tabla azul, hover turquesa, estado vacío discontinuo, paginación separada, `prefers-reduced-motion` y puntos de corte de 768 px y 640 px.
+- El agente avisó de que **no probó** la propuesta.
 
----
+### Qué se comprobó al integrarla
 
-# Agente adicional: code reviewer
+Integración, defectos encontrados y correcciones en [`review-log.md`](review-log.md). La vista integrada es `client/src/pages/AsignaturasPage.jsx` y las reglas de CSS están en `client/src/index.css`.
 
-Agente de **caja blanca** y de solo lectura. A diferencia del tester (que solo ve el contrato y la API en marcha), este agente lee `src/` y `public/` y dice si el código está bien o mal: errores, casos sin controlar, riesgos de seguridad y problemas de claridad. No modifica ningún fichero.
+## Agente code reviewer
 
-## Contrato recibido
+**Función.** Lee el código y dice si está bien o mal: errores, casos sin controlar, seguridad y claridad. No modifica nada.
 
-El código del repositorio (`src/` y `public/`) y la skill `.claude/skills/code-quality/SKILL.md`, que contiene los criterios de revisión.
+- **Contrato:** `api/src/`, `api/db/` y `client/src/`, y los criterios de `.claude/skills/code-quality/SKILL.md`.
+- **Prompt:** revisar esas carpetas con los criterios de la skill, indicar fichero y línea, gravedad (GRAVE, MEDIO o LEVE) y arreglo, y decir «no verificado» cuando no se pueda confirmar en el código.
+- **Resultado** (unos 131 segundos): ningún GRAVE, 7 MEDIO y unos 25 LEVE. Los hallazgos y lo que se hizo con cada uno están en el registro.
 
-## Prompt o configuración
+## Agente tester (caja negra, con roles)
 
-Configuración: `.claude/agents/code-reviewer.md`. Criterios: `.claude/skills/code-quality/SKILL.md`.
+**Función.** Comprueba que la API se comporta como dice su contrato, sin mirar el código. Es el agente de la práctica 1, adaptado a la práctica 2 (autenticación, permisos por rol, listado con `total`, `?mine=true`).
 
-Prompt usado en Claude Code:
+### Contrato recibido
+
+Solo el `README.md` de la raíz (campos del recurso, tablas de endpoints, códigos de error, roles y credenciales de demostración) y la API en marcha en `http://localhost:3000` con el seed aplicado. No tiene acceso a `api/src/`, `api/db/` ni `client/`, y solo puede escribir en `api/tests/caja-negra/`.
+
+### Configuración
+
+`.claude/agents/api-tester.md` y la skill `.claude/skills/api-test-conventions/SKILL.md` (`node:test` y `fetch`, un fichero por tema, un test por comportamiento, los roles anónimo, usuario y administrador, y el orden de errores 401, 404, 403 y 400). Se ejecutan con `npm run test:caja-negra` desde `api/`, con la API arrancada. Son independientes de las 131 pruebas de `npm test` (`supertest`).
+
+### Prompt usado
 
 ```text
-Use the code-reviewer agent to review src/ and public/.
-Apply the criteria of the code-quality skill and report the problems found.
+Actúa como el agente definido en .claude/agents/api-tester.md y aplica la skill api-test-conventions.
+Eres un tester de CAJA NEGRA: el único archivo del proyecto que puedes leer es README.md.
+Escribe en api/tests/caja-negra/ pruebas con node:test y fetch para los tres roles (anónimo,
+usuario y administrador) con las credenciales del README, con casos válidos, errores y resultados
+esperados según los roles. Ejecútalas con npm run test:caja-negra y termina con el informe corto.
 ```
 
-## Comprobaciones generadas
+### Comprobaciones generadas
 
-Resultado global (informe del agente, 16:30 del 2026-11-02): «la API de `src/` está bien, pero el cliente de `public/` tiene un fallo grave y varios medios». Solo leyó el código y no cambió nada. No leyó en detalle `asistente.css`, `calculadora.css` ni `salidas.css`, ni revisó las imágenes. Antes de decidir se comprobó a mano el código de los hallazgos.
+El agente tardó unos 114 segundos y escribió **55 pruebas en 5 ficheros** de `api/tests/caja-negra/` (la primera pasada tenía 93 y se recortaron para quedarse en unas 60):
 
-| Identificador | Hallazgo del agente | Gravedad | Verificación propia | Decisión |
-|---|---|---|---|---|
-| R-01 | `public/asistente.js:146`: `elegirPregunta` pasa el objeto pregunta entero y se muestra `.texto` (la pregunta) en lugar de `.respuesta`; las preguntas de Grado, Admisión y Salidas se repiten en vez de responderse | GRAVE | Se releyó el código y se reprodujo | Aceptado y corregido: `mostrarAsistente({ texto: pregunta.respuesta, lista: pregunta.lista, enlace: pregunta.enlace })` |
-| R-02 | `asignaturasController.js:105-109`: la ordenación compara con `<` y `>`, así que «Álgebra» o «Ética…» salen después de «z» en el `GET /asignaturas` por defecto. Propone `localeCompare(b, 'es', { sensitivity: 'base' })` | MEDIO | Coincide con la duda del tester (T-13) | Real; no se aplica en esta entrega (queda como mejora) |
-| R-03 | `public/app.js:58`: la consulta se construye sin codificar. «I&D» provoca 400, «C++» se busca como «c» y «#» corta la URL. Propone `encodeURIComponent` o `URLSearchParams` | MEDIO | Se releyó el código y es real | Real; no se aplica en esta entrega (queda como mejora) |
-| R-04 | `public/app.js:315`: se pide el listado en cada tecla y nunca se descartan las respuestas tardías; con red lenta la lista puede no coincidir con lo escrito. Propone un contador de petición o `AbortController` | MEDIO | Real según el código; difícil de ver en local | Real; no se aplica en esta entrega (queda como mejora) |
-| R-05 | `src/app.js:59-69`: el manejador de errores solo reconoce el JSON mal formado, así que un cuerpo de más de 100 KB (debería ser 413) o un charset no admitido (415) devolverían 500. El agente aclara que no lo ejecutó | MEDIO | Se probó: el cuerpo grande sí devuelve 500 en vez de 413 (cierto). Con la cabecera `Content-Type` con charset devuelve 400, no 415 (esa parte era falsa) | Parcialmente aceptado: el 413 es real y no se corrige en esta entrega; la parte del 415 se rechaza por no ser cierta |
-| R-06 | LEVE: `SIN_API` se modifica al asignar `respuesta.enlace` (`asistente.js:135`); `peticionActual` no sube al volver a «Elige un curso» (`calculadora.js:36-39`); el validador usa `nombre.trim()` pero el controlador guarda el nombre sin recortar; un 400 de un campo sin `span` (`body`, `obligatoria`) no se muestra; falta `className = 'acciones'` en la celda de acciones; un comentario dice que el aviso desaparece y no lo hace | LEVE | No se comprobaron uno a uno | Anotados; no se aplican |
-| R-07 | Código sin usar y duplicado: `#est-areas`, el campo `palabras` de `PERFILES`, tres exports del controlador sin importar, selectores CSS sin uso, `NOMBRES_AREA` repetido en dos archivos, la lista de áreas repetida en cuatro sitios, `getStats` con cuatro bucles | LEVE | No se comprobaron uno a uno | Anotado; no se aplica |
-| R-08 | `asignaturas.html:2` conserva el texto de plantilla «Autores: Nombre Apellidos…»; el `<nav>` es distinto en cada página (por ejemplo `asignatura-detalle.html` no enlaza a Salidas) | LEVE | Hay que comprobarlo en el repositorio | Pendiente: sustituir por los nombres reales de los autores antes de entregar |
+| Fichero | Pruebas | Qué comprueba |
+|---|---|---|
+| `health.test.js` | 5 | `/health`, `/health/db`, 404 de ruta inexistente, JSON mal formado (400) y cuerpo grande (413) |
+| `auth.test.js` | 13 | Registro (201, rol `member`, 409, 400), login (200, mismo 401 para correo y contraseña erróneos, 400) y `/auth/me` (401 sin token, basura o manipulado) |
+| `asignaturas-lectura.test.js` | 14 | Listado `{ page, limit, total, items }`, filtros, orden, 400 por parámetros inválidos, `mine=true` (401 sin token), `/stats` y detalle (200 y 404) |
+| `asignaturas-escritura.test.js` | 12 | `POST` (201, `Location`, dueño del token, `id` ignorado, 400 con todos los errores, tipos estrictos, 401), `PUT`, `PATCH` y `DELETE` propios, y 404 antes que 400 |
+| `roles.test.js` | 11 | Anónimo (401), usuario sobre lo ajeno (403, antes que 400) y administrador (puede modificar y borrar, conserva el dueño) |
 
-Lo que el agente valoró bien: estructura de la API (routes, controller, validator, store y logger), códigos HTTP (201 con `Location`, 204, 404), errores en JSON sin mostrar la traza, validación estricta de tipos, campos desconocidos e `id` del cliente ignorados, el store devuelve copias, no hay `innerHTML`, todos los `fetch` comprueban `response.ok`, hay estados de carga, error y vacío, y accesibilidad básica (etiquetas, `alt`, foco visible).
+Resultado del agente: 55 de 55 pasan y **no encontró ningún problema en la API**. Puntos del README que tuvo que interpretar: el cuerpo de `/echo`, la validación del correo en el registro, el formato de `Location`, `mine=false`, el orden exacto con tildes, el umbral del 429, el id no numérico y el token manipulado. La revisión de los resultados está en [`review-log.md`](review-log.md).

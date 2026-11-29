@@ -1,0 +1,496 @@
+{
+  "info": {
+    "name": "Asignaturas - Práctica 2",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "asignaturaId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "health"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Health DB",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health/db",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "health",
+            "db"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Login admin",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"admin@asignaturas.test\",\n  \"password\": \"Admin1234\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const data = pm.response.json();",
+              "pm.test('login correcto', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('token', data.token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login usuario",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"usuario@asignaturas.test\",\n  \"password\": \"Usuario1234\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const data = pm.response.json();",
+              "pm.test('login correcto', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('token', data.token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Registro",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/auth/register",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "register"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"nuevo@asignaturas.test\",\n  \"password\": \"Clave12345\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Quién soy (me)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/auth/me",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "me"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Listar (público)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/asignaturas?page=1&limit=10",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "asignaturas"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "limit",
+              "value": "10"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Listar con filtros",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/asignaturas?area=datos-ia&obligatoria=true&sort=nombre&order=asc",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "asignaturas"
+          ],
+          "query": [
+            {
+              "key": "area",
+              "value": "datos-ia"
+            },
+            {
+              "key": "obligatoria",
+              "value": "true"
+            },
+            {
+              "key": "sort",
+              "value": "nombre"
+            },
+            {
+              "key": "order",
+              "value": "asc"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Listar las mías",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/asignaturas?mine=true",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "asignaturas"
+          ],
+          "query": [
+            {
+              "key": "mine",
+              "value": "true"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Estadísticas",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/asignaturas/stats",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "asignaturas",
+            "stats"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Detalle",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/asignaturas/1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "asignaturas",
+            "1"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Crear",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/asignaturas",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "asignaturas"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Aprendizaje Automático\",\n  \"creditos\": 6,\n  \"curso\": 3,\n  \"obligatoria\": true,\n  \"area\": \"datos-ia\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('creada', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('asignaturaId', pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reemplazar (PUT)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/asignaturas/{{asignaturaId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "asignaturas",
+            "{{asignaturaId}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Aprendizaje Automático\",\n  \"creditos\": 6,\n  \"curso\": 3,\n  \"obligatoria\": true,\n  \"area\": \"datos-ia\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Modificar (PATCH)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/asignaturas/{{asignaturaId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "asignaturas",
+            "{{asignaturaId}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"creditos\": 5\n}"
+        }
+      }
+    },
+    {
+      "name": "Borrar",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/asignaturas/{{asignaturaId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "asignaturas",
+            "{{asignaturaId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Error 400: cuerpo inválido",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/asignaturas",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "asignaturas"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"ab\",\n  \"creditos\": 99\n}"
+        }
+      }
+    },
+    {
+      "name": "Error 401: sin token",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/asignaturas",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "asignaturas"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Aprendizaje Automático\",\n  \"creditos\": 6,\n  \"curso\": 3,\n  \"obligatoria\": true,\n  \"area\": \"datos-ia\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Error 404: no existe",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/asignaturas/99999",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "asignaturas",
+            "99999"
+          ]
+        }
+      }
+    }
+  ]
+}

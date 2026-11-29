@@ -1,6 +1,7 @@
 // Filtros de la lista. El estado vive en AsignaturasPage (estado elevado, como L10); aquí solo se muestra.
 // El filtrado y el orden los hace la API: cada cambio lanza una petición nueva.
-import { useAuth } from "../AuthContext";
+import { useContext } from "react";
+import { AuthContext } from "../AuthContext";
 
 export const AREAS = [
   { value: "programacion", label: "Programación" },
@@ -11,7 +12,7 @@ export const AREAS = [
 ];
 
 export default function AsignaturaFilters({ filters, onChange, onReset }) {
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn } = useContext(AuthContext);
   const set = (campo) => (e) => onChange({ [campo]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
 
   return (

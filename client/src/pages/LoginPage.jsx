@@ -1,12 +1,12 @@
 // Formulario de login (semana 11: LoginPage). signIn guarda el token; useNavigate lleva al usuario
 // a donde iba (o a la lista). Muestra el error de credenciales y los errores de validación.
-import { useState } from "react";
+import { useState, useContext } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { messageFor, getFieldErrors } from "../api/client";
-import { useAuth } from "../AuthContext";
+import { AuthContext } from "../AuthContext";
 
 export default function LoginPage() {
-  const { isLoggedIn, signIn, sessionExpired } = useAuth();
+  const { isLoggedIn, signIn, sessionExpired } = useContext(AuthContext);
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from;

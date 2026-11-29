@@ -1,6 +1,6 @@
 ---
 name: code-quality
-description: Criterios para decidir si el código de la práctica está bien o mal (errores, casos sin controlar, seguridad y claridad). Úsala siempre que se revise el código de src/ o public/ de este proyecto.
+description: Criterios para decidir si el código de la práctica está bien o mal (errores, casos sin controlar, seguridad y claridad). Úsala siempre que se revise el código de api/src/ o client/src/ de este proyecto.
 ---
 
 # Criterios de revisión de código
@@ -21,7 +21,8 @@ description: Criterios para decidir si el código de la práctica está bien o m
 
 - El servidor valida todo lo que llega; no se fía del cliente.
 - Los campos desconocidos no se guardan y el `id` enviado por el cliente se ignora.
-- En el navegador, los datos del servidor o del usuario se escriben con `textContent`, no con `innerHTML`.
+- En React, los datos del servidor o del usuario se muestran como texto de JSX; no se usa `dangerouslySetInnerHTML`.
+- Las consultas SQL llevan parámetros (`$1`) y las contraseñas se guardan con hash.
 
 ## 4. Claridad y mantenimiento
 
@@ -30,9 +31,10 @@ description: Criterios para decidir si el código de la práctica está bien o m
 - Los nombres se entienden y las funciones no son demasiado largas.
 - Los comentarios explican el porqué, no repiten el código.
 
-## 5. Cliente (public/)
+## 5. Cliente (client/src/, React)
 
-- Las peticiones comprueban `response.ok`.
+- Las peticiones pasan por `api/client.js` y las pantallas gestionan el error (`try/catch`).
+- Las listas llevan `key` estable (el `id`), no el índice.
 - Se ven los estados de carga, error y lista vacía.
 - Los campos del formulario tienen `label`, las imágenes tienen `alt` y el foco del teclado es visible.
 

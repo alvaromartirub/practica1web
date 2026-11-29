@@ -1,0 +1,36 @@
+{
+  "name": "asignaturas-api",
+  "version": "2.0.0",
+  "private": true,
+  "description": "API REST de la Práctica 2: Express 5, PostgreSQL, JWT y Zod, para gestionar las asignaturas del Grado en Ciencia de Datos e IA (CUNEF Universidad).",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "db:create": "node scripts/createDatabase.js",
+    "db:migrate": "node scripts/database.js migrate",
+    "db:status": "node scripts/database.js status",
+    "db:seed": "node scripts/database.js seed",
+    "db:check": "node scripts/database.js check",
+    "db:reset": "node scripts/database.js reset",
+    "test": "node --test tests/*.test.js",
+    "test:caja-negra": "node --test tests/caja-negra/*.test.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.2.1",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "supertest": "^7.3.2"
+  }
+}

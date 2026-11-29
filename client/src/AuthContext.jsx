@@ -1,10 +1,10 @@
 // AuthContext — estado global de la sesión (L10 y semana 12).
-// Expone { user, isLoggedIn, signIn, signOut, ... } y el hook useAuth().
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+// Expone { user, isLoggedIn, signIn, signOut, ... }; los componentes lo leen con useContext(AuthContext).
+import { createContext, useCallback, useEffect, useState } from "react";
 import { login, getMe } from "./api/auth";
 import { setUnauthorizedHandler } from "./api/client";
 
-const AuthContext = createContext(null);
+export const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => localStorage.getItem("token"));
@@ -35,8 +35,9 @@ export function AuthProvider({ children }) {
       .then((usuario) => {
         if (!ignore) setUser(usuario);
       })
-      .catch(() => {
-        if (!ignore) signOut();
+      .catch((error) => {
+        // Solo un 401 (token inválido o caducado) cierra la sesión; un fallo de red no borra el token.
+        if (!ignore && error.response?.status === 401) signOut();
       })
       .finally(() => {
         if (!ignore) setChecking(false);
@@ -65,5 +66,3 @@ export function AuthProvider({ children }) {
   };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
-
-export const useAuth = () => useContext(AuthContext);

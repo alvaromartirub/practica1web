@@ -2,26 +2,24 @@
   "name": "asignaturas-fullstack",
   "version": "2.0.0",
   "private": true,
-  "description": "Práctica 2 — Full-Stack Application: API REST con PostgreSQL, JWT y Zod, y cliente React, para gestionar las asignaturas del Grado en Ciencia de Datos e IA (CUNEF Universidad).",
-  "main": "src/server.js",
-  "engines": {
-    "node": ">=20"
-  },
+  "description": "Práctica 2 — Full-Stack Application: API (api/) y cliente React (client/) para gestionar las asignaturas del Grado en Ciencia de Datos e IA (CUNEF Universidad).",
   "scripts": {
-    "start": "node src/server.js",
-    "dev": "node --watch src/server.js",
-    "test": "node --test tests/*.test.js"
-  },
-  "dependencies": {
-    "bcryptjs": "^3.0.3",
-    "cors": "^2.8.6",
-    "dotenv": "^18.0.10",
-    "express": "^5.2.1",
-    "jsonwebtoken": "^9.0.3",
-    "pg": "^8.23.1",
-    "zod": "^4.6.7"
+    "install:all": "npm ci --prefix api && npm ci --prefix client",
+    "dev": "concurrently -k -n API,CLIENT \"npm run dev:api\" \"npm run dev:web\"",
+    "dev:api": "npm run dev --prefix api",
+    "dev:web": "npm run dev --prefix client",
+    "db:create": "npm run db:create --prefix api",
+    "db:migrate": "npm run db:migrate --prefix api",
+    "db:status": "npm run db:status --prefix api",
+    "db:seed": "npm run db:seed --prefix api",
+    "db:check": "npm run db:check --prefix api",
+    "db:reset": "npm run db:reset --prefix api",
+    "test": "npm test --prefix api"
   },
   "devDependencies": {
-    "supertest": "^7.3.2"
+    "concurrently": "^9.2.1"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

@@ -1,10 +1,10 @@
 // Crear (mode="create") y editar (mode="edit") una asignatura. Las dos rutas van dentro de <Protected>.
 // Editar usa PUT: el formulario envía los cinco campos. El dueño lo pone la API desde el token.
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { createAsignatura, getAsignatura, replaceAsignatura } from "../api/asignaturas";
 import { messageFor, getFieldErrors } from "../api/client";
-import { useAuth } from "../AuthContext";
+import { AuthContext } from "../AuthContext";
 import AsignaturaForm from "../components/AsignaturaForm";
 import { ErrorMessage, Loading } from "../components/Feedback";
 import useFetch from "../hooks/useFetch";
@@ -12,7 +12,7 @@ import { ownsOrAdmin } from "../lib/permissions";
 
 export default function AsignaturaFormPage({ mode }) {
   const { id } = useParams();
-  const { user } = useAuth();
+  const { user } = useContext(AuthContext);
   const navigate = useNavigate();
   const editando = mode === "edit";
 

@@ -1,14 +1,15 @@
 // Tabla de asignaturas: semántica de tabla (caption, th scope), clave estable en cada fila y columna
 // de acciones de ancho fijo (con o sin botones de editar y borrar, la tabla no se mueve).
+import { useContext } from "react";
 import { Link } from "react-router";
-import { useAuth } from "../AuthContext";
+import { AuthContext } from "../AuthContext";
 import { ownsOrAdmin } from "../lib/permissions";
 import { AREAS } from "./AsignaturaFilters";
 
 const nombreArea = (valor) => AREAS.find((area) => area.value === valor)?.label ?? valor;
 
 export default function AsignaturasTable({ items, onDelete }) {
-  const { user } = useAuth();
+  const { user } = useContext(AuthContext);
 
   return (
     <div className="table-wrap">

@@ -1,6 +1,6 @@
 ---
 name: api-test-conventions
-description: Convenciones para escribir comprobaciones HTTP de la API de asignaturas. Úsala siempre que se escriba o revise un test de una ruta de este proyecto.
+description: Convenciones para escribir comprobaciones HTTP de la API de asignaturas, con roles (anónimo, usuario y administrador). Úsala siempre que se escriba o revise un test de una ruta de este proyecto.
 ---
 
 # Convenciones de test de la API
@@ -13,11 +13,10 @@ description: Convenciones para escribir comprobaciones HTTP de la API de asignat
 
 ## Ficheros
 
-- Los tests van en la carpeta `tests/`.
-- Un fichero por recurso: `tests/asignaturas.test.js`, `tests/health.test.js`.
-- Se ejecutan con `npm test`.
+- Los tests van en `api/tests/caja-negra/`, un fichero por tema: `health.test.js`, `auth.test.js`, `asignaturas-lectura.test.js`, `asignaturas-escritura.test.js`, `roles.test.js`.
+- Se ejecutan con `npm run test:caja-negra` (desde `api/`), con la API arrancada. No se tocan los demás ficheros de `api/tests/`.
 
-## URL de la API
+## URL y credenciales
 
 ```js
 const { test } = require("node:test");
@@ -26,22 +25,20 @@ const assert = require("node:assert/strict");
 const baseUrl = process.env.BASE_URL || "http://localhost:3000";
 ```
 
+Las credenciales de demostración son las del `README.md` (administrador y usuario). Para cada rol se hace login y se guarda el token; un test no depende de otro.
+
+## Roles que hay que probar
+
+- **Anónimo** (sin token): puede leer; no puede crear, modificar ni borrar (401).
+- **Usuario** (`member`): puede crear; solo modifica y borra lo suyo (403 en lo ajeno).
+- **Administrador** (`admin`): puede modificar y borrar cualquier asignatura.
+- Con un token inválido o manipulado, 401.
+
 ## Cómo se escribe cada test
 
-- El nombre empieza por el método y la ruta: `"GET /asignaturas devuelve 200 y un array"`.
+- El nombre empieza por el rol, el método y la ruta: `"usuario: PUT /asignaturas/:id ajena devuelve 403"`.
 - Se comprueba primero el status y después el cuerpo.
 - Cada test comprueba un único comportamiento.
 - Para cada endpoint, al menos un test del caso correcto y uno del caso de error del contrato.
+- El orden de errores en las escrituras es 401, 404, 403 y 400.
 - Los tests que crean datos borran después lo que crearon.
-
-## Ejemplo
-
-```js
-test("GET /health devuelve status ok", async () => {
-  const response = await fetch(`${baseUrl}/health`);
-  const body = await response.json();
-
-  assert.equal(response.status, 200);
-  assert.deepEqual(body, { status: "ok" });
-});
-```

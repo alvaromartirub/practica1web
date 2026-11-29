@@ -1,10 +1,10 @@
 // Detalle de una asignatura. useParams lee el id de la URL y useFetch vuelve a pedir los datos
 // cuando el id cambia (semana 11: [id] en las dependencias).
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { deleteAsignatura, getAsignatura } from "../api/asignaturas";
 import { messageFor } from "../api/client";
-import { useAuth } from "../AuthContext";
+import { AuthContext } from "../AuthContext";
 import { AREAS } from "../components/AsignaturaFilters";
 import { ErrorMessage, Loading } from "../components/Feedback";
 import useFetch from "../hooks/useFetch";
@@ -12,7 +12,7 @@ import { ownsOrAdmin } from "../lib/permissions";
 
 export default function AsignaturaDetailPage() {
   const { id } = useParams();
-  const { user } = useAuth();
+  const { user } = useContext(AuthContext);
   const navigate = useNavigate();
   const { data: asignatura, loading, error, reload } = useFetch(() => getAsignatura(id), [id]);
   const [errorAccion, setErrorAccion] = useState("");

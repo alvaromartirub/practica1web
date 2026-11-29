@@ -1,9 +1,10 @@
+import { useContext } from "react";
 import { Link, NavLink, useNavigate } from "react-router";
-import { useAuth } from "../AuthContext";
+import { AuthContext } from "../AuthContext";
 
 // Misma estructura que la página de la P1: cabecera azul con título y, debajo, barra de navegación.
 export default function SiteHeader() {
-  const { user, isLoggedIn, signOut } = useAuth();
+  const { user, isLoggedIn, signOut } = useContext(AuthContext);
   const navigate = useNavigate();
 
   function handleSignOut() {
